@@ -24,6 +24,17 @@ spec:
     - <One or more providers to synchronize>
 ```
 
+### Prune behavior
+
+When `prune` is `true` for a provider, the operator removes OpenShift `Group` objects that are no longer returned from that upstream source during sync (existing behavior).
+
+Additionally:
+
+- **Provider removed from the `GroupSync`**: If you delete a provider entry from `spec.providers` and that provider had `prune: true` as of the **last successful sync**, the operator deletes every OpenShift group that was managed for that provider (identified by the `group-sync-operator.redhat-cop.io/sync-provider` label: `<GroupSync metadata.name>_<provider name>`).
+- **`GroupSync` deleted**: When the `GroupSync` resource is deleted, the operator removes all groups for each provider that had `prune: true` on the last successful sync, using a finalizer (`group-sync-operator.redhat-cop.io/groups-prune-cleanup`) so cleanup completes before the object disappears from the API.
+
+The status field `lastSyncedProviders` records each provider name and its prune setting from the last successful reconciliation; lifecycle cleanup uses that record (not the current spec alone), so disabling prune and removing a provider in one edit is reflected after the next successful sync updates the status.
+
 ## Deploying the Operator
 
 Use the following steps to deploy the operator to an OpenShift cluster

@@ -68,6 +68,22 @@ type GroupSyncStatus struct {
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=status,displayName="Last Sync Success Time"
 	LastSyncSuccessTime *metav1.Time `json:"lastSyncSuccessTime,omitempty"`
+
+	// LastSyncedProviders records provider names and prune settings from the last successful
+	// sync. It is used to delete OpenShift groups when a provider is removed from the spec
+	// or when the GroupSync resource is deleted, when the recorded prune flag is true.
+	// +kubebuilder:validation:Optional
+	// +operator-sdk:csv:customresourcedefinitions:type=status,displayName="Last Synced Providers"
+	LastSyncedProviders []SyncedProviderStatus `json:"lastSyncedProviders,omitempty"`
+}
+
+// SyncedProviderStatus holds the name and prune option for a provider as observed on the last successful sync.
+// +k8s:openapi-gen=true
+type SyncedProviderStatus struct {
+	// Name is the provider name from spec.providers[].name
+	Name string `json:"name"`
+	// Prune is the provider's prune option at the time of the last successful sync
+	Prune bool `json:"prune"`
 }
 
 // +kubebuilder:object:root=true

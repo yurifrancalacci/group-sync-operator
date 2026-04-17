@@ -911,6 +911,21 @@ spec:
                   description: LastSyncSuccessTime represents the time last synchronization completed successfully
                   format: date-time
                   type: string
+                lastSyncedProviders:
+                  description: LastSyncedProviders records provider names and prune settings from the last successful sync. It is used to delete OpenShift groups when a provider is removed from the spec or when the GroupSync resource is deleted, when the recorded prune flag is true.
+                  items:
+                    description: SyncedProviderStatus holds the name and prune option for a provider as observed on the last successful sync.
+                    properties:
+                      name:
+                        description: Name is the provider name from spec.providers[].name
+                        type: string
+                      prune:
+                        description: Prune is the provider's prune option at the time of the last successful sync
+                        type: boolean
+                    required:
+                    - name
+                    type: object
+                  type: array
               type: object
           type: object
       served: true

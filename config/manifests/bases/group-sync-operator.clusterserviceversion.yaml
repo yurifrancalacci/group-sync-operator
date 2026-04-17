@@ -726,6 +726,10 @@ spec:
           completed successfully
         displayName: Last Sync Success Time
         path: lastSyncSuccessTime
+      - description: LastSyncedProviders records provider names and prune settings from
+          the last successful sync (used for lifecycle cleanup)
+        displayName: Last Synced Providers
+        path: lastSyncedProviders
       version: v1alpha1
   description: |
     Synchronizes groups from external providers into OpenShift

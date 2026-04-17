@@ -37,12 +37,17 @@ import (
 	kubeclock "k8s.io/utils/clock"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	redhatcopv1alpha1 "github.com/redhat-cop/group-sync-operator/api/v1alpha1"
 )
 
 var clock kubeclock.Clock = &kubeclock.RealClock{}
+
+// groupSyncPruneFinalizer delays GroupSync deletion until OpenShift groups for providers
+// with prune enabled (as recorded on the last successful sync) are removed.
+const groupSyncPruneFinalizer = "group-sync-operator.redhat-cop.io/groups-prune-cleanup"
 
 // GroupSyncReconciler reconciles a GroupSync object
 type GroupSyncReconciler struct {
@@ -71,6 +76,22 @@ func (r *GroupSyncReconciler) Reconcile(context context.Context, req ctrl.Reques
 		}
 		// Error reading the object - requeue the request.
 		return ctrl.Result{}, err
+	}
+
+	if instance.DeletionTimestamp != nil {
+		return r.finalizeGroupSync(context, instance, logger)
+	}
+
+	if !controllerutil.ContainsFinalizer(instance, groupSyncPruneFinalizer) {
+		controllerutil.AddFinalizer(instance, groupSyncPruneFinalizer)
+		if err := r.GetClient().Update(context, instance); err != nil {
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
+	}
+
+	if err := r.pruneProvidersRemovedFromSpec(context, instance, logger); err != nil {
+		return r.ManageError(context, instance, err)
 	}
 
 	// Get Group Sync Manager
@@ -224,6 +245,7 @@ func (r *GroupSyncReconciler) Reconcile(context context.Context, req ctrl.Reques
 	}
 
 	instance.Status.LastSyncSuccessTime = &metav1.Time{Time: clock.Now()}
+	instance.Status.LastSyncedProviders = buildLastSyncedProviders(groupSyncMgr)
 
 	successResult, err := r.ManageSuccess(context, instance)
 
@@ -253,6 +275,94 @@ func (r *GroupSyncReconciler) manageSyncError(prometheusLabels prometheus.Labels
 
 	*syncErrors = append(*syncErrors, err)
 
+}
+
+func buildLastSyncedProviders(groupSyncMgr syncer.GroupSyncMgr) []redhatcopv1alpha1.SyncedProviderStatus {
+	out := make([]redhatcopv1alpha1.SyncedProviderStatus, 0, len(groupSyncMgr.GroupSyncers))
+	for _, gs := range groupSyncMgr.GroupSyncers {
+		if gs == nil {
+			continue
+		}
+		out = append(out, redhatcopv1alpha1.SyncedProviderStatus{
+			Name:  gs.GetProviderName(),
+			Prune: gs.GetPrune(),
+		})
+	}
+	return out
+}
+
+func (r *GroupSyncReconciler) finalizeGroupSync(ctx context.Context, instance *redhatcopv1alpha1.GroupSync, logger logr.Logger) (ctrl.Result, error) {
+	if !controllerutil.ContainsFinalizer(instance, groupSyncPruneFinalizer) {
+		return ctrl.Result{}, nil
+	}
+	for _, sp := range instance.Status.LastSyncedProviders {
+		if !sp.Prune {
+			continue
+		}
+		providerLabel := fmt.Sprintf("%s_%s", instance.Name, sp.Name)
+		if _, err := r.deleteAllGroupsForProviderLabel(ctx, sp.Name, providerLabel, logger); err != nil {
+			return r.ManageError(ctx, instance, err)
+		}
+	}
+	controllerutil.RemoveFinalizer(instance, groupSyncPruneFinalizer)
+	if err := r.GetClient().Update(ctx, instance); err != nil {
+		return ctrl.Result{}, err
+	}
+	return ctrl.Result{}, nil
+}
+
+func (r *GroupSyncReconciler) pruneProvidersRemovedFromSpec(ctx context.Context, instance *redhatcopv1alpha1.GroupSync, logger logr.Logger) error {
+	current := make(map[string]struct{}, len(instance.Spec.Providers))
+	for _, p := range instance.Spec.Providers {
+		current[p.Name] = struct{}{}
+	}
+	for _, sp := range removedPrunedProviders(instance.Status.LastSyncedProviders, current) {
+		providerLabel := fmt.Sprintf("%s_%s", instance.Name, sp.Name)
+		if _, err := r.deleteAllGroupsForProviderLabel(ctx, sp.Name, providerLabel, logger); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// removedPrunedProviders returns last-synced providers that are no longer in spec and had prune enabled on last sync.
+func removedPrunedProviders(last []redhatcopv1alpha1.SyncedProviderStatus, currentNames map[string]struct{}) []redhatcopv1alpha1.SyncedProviderStatus {
+	var out []redhatcopv1alpha1.SyncedProviderStatus
+	for _, sp := range last {
+		if _, ok := currentNames[sp.Name]; ok {
+			continue
+		}
+		if !sp.Prune {
+			continue
+		}
+		out = append(out, sp)
+	}
+	return out
+}
+
+func (r *GroupSyncReconciler) deleteAllGroupsForProviderLabel(ctx context.Context, providerName, providerLabel string, logger logr.Logger) (int, error) {
+	deleted := 0
+	ocpGroups := &userv1.GroupList{}
+	opts := []client.ListOption{
+		client.InNamespace(""),
+		client.MatchingLabels{constants.SyncProvider: providerLabel},
+	}
+	err := r.GetClient().List(ctx, ocpGroups, opts...)
+	if err != nil {
+		return deleted, err
+	}
+	for i := range ocpGroups.Items {
+		g := ocpGroups.Items[i]
+		logger.Info("Deleting OpenShift group for pruned provider lifecycle", "Provider", providerName, "Group", g.Name)
+		if err := r.GetClient().Delete(ctx, &g); err != nil {
+			if apierrors.IsNotFound(err) {
+				continue
+			}
+			return deleted, err
+		}
+		deleted++
+	}
+	return deleted, nil
 }
 
 func (r *GroupSyncReconciler) pruneGroups(context context.Context, instance *redhatcopv1alpha1.GroupSync, syncedGroups []userv1.Group, providerName, providerLabel string, logger logr.Logger) (int, error) {
