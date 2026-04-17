@@ -920,7 +920,7 @@ spec:
                         description: Name is the provider name from spec.providers[].name
                         type: string
                       prune:
-                        description: Prune is true if OpenShift groups for this provider should be removed when the provider or GroupSync is deleted (spec.prune was true, or the provider used a non-empty allowlist/whitelist on that sync)
+                        description: Prune is the provider's prune option at the time of the last successful sync
                         type: boolean
                     required:
                     - name

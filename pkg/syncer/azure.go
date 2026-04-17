@@ -483,10 +483,6 @@ func (a *AzureSyncer) GetPrune() bool {
 	return a.Provider.Prune
 }
 
-func (a *AzureSyncer) HasExplicitAllowlist() bool {
-	return len(a.Provider.Groups) > 0
-}
-
 func getAuthorityHost(authorityHost *string) string {
 
 	if authorityHost == nil {

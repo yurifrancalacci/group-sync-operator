@@ -24,8 +24,6 @@ func (stubGroupSyncer) Sync() ([]userv1.Group, error) {
 }
 func (stubGroupSyncer) Validate() error { return nil }
 
-func (stubGroupSyncer) HasExplicitAllowlist() bool { return false }
-
 func TestIsGroupFoundByName(t *testing.T) {
 	synced := []userv1.Group{{ObjectMeta: metav1.ObjectMeta{Name: "team-a"}}}
 	ocp := userv1.Group{ObjectMeta: metav1.ObjectMeta{Name: "team-a", UID: types.UID("abc")}}

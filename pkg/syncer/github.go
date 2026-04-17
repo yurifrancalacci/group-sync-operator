@@ -406,7 +406,3 @@ func (g *GitHubSyncer) GetProviderName() string {
 func (g *GitHubSyncer) GetPrune() bool {
 	return g.Provider.Prune
 }
-
-func (g *GitHubSyncer) HasExplicitAllowlist() bool {
-	return len(g.Provider.Teams) > 0
-}

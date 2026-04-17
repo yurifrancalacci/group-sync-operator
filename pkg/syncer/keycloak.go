@@ -406,7 +406,3 @@ func (k *KeycloakSyncer) GetProviderName() string {
 func (k *KeycloakSyncer) GetPrune() bool {
 	return k.Provider.Prune
 }
-
-func (k *KeycloakSyncer) HasExplicitAllowlist() bool {
-	return len(k.Provider.Groups) > 0
-}

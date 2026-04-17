@@ -34,10 +34,6 @@ type GroupSyncer interface {
 	Sync() ([]userv1.Group, error)
 	Validate() error
 	GetPrune() bool
-	// HasExplicitAllowlist is true when the provider limits synced groups via a non-empty allowlist
-	// (e.g. groups, teams, or LDAP whitelist). Groups removed from that list are pruned from
-	// OpenShift even when spec.prune is false.
-	HasExplicitAllowlist() bool
 }
 
 type GroupSyncMgr struct {

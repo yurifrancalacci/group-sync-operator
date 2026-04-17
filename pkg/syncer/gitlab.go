@@ -373,7 +373,3 @@ func (g *GitLabSyncer) GetProviderName() string {
 func (g *GitLabSyncer) GetPrune() bool {
 	return g.Provider.Prune
 }
-
-func (g *GitLabSyncer) HasExplicitAllowlist() bool {
-	return len(g.Provider.Groups) > 0
-}

@@ -26,7 +26,7 @@ spec:
 
 ### Prune behavior
 
-When `prune` is `true` for a provider, the operator removes OpenShift `Group` objects that are no longer returned from that upstream source during sync (existing behavior).
+When `prune` is `true` for a provider, the operator removes OpenShift `Group` objects that are no longer returned from that upstream source during sync (existing behavior). That includes groups dropped from an allowlist or whitelist (`groups`, `teams`, LDAP `whitelist`, etc.): pruning those OpenShift groups **requires** `prune: true`; the allowlist alone does not enable pruning.
 
 Additionally:
 
@@ -34,8 +34,6 @@ Additionally:
 - **`GroupSync` deleted**: When the `GroupSync` resource is deleted, the operator removes all groups for each provider that had `prune: true` on the last successful sync, using a finalizer (`group-sync-operator.redhat-cop.io/groups-prune-cleanup`) so cleanup completes before the object disappears from the API.
 
 The status field `lastSyncedProviders` records each provider name and its prune setting from the last successful reconciliation; lifecycle cleanup uses that record (not the current spec alone), so disabling prune and removing a provider in one edit is reflected after the next successful sync updates the status.
-
-**Allowlists (groups / teams / LDAP whitelist):** If a provider configures a non-empty allowlist (for example `groups`, `teams`, or LDAP `whitelist`), OpenShift groups that are no longer part of that list are removed on the next sync, even when `prune` is `false` at the provider. Lifecycle cleanup on provider or `GroupSync` deletion also applies when the last successful sync used such a list.
 
 ## Deploying the Operator
 
