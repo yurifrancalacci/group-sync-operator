@@ -35,6 +35,8 @@ Additionally:
 
 The status field `lastSyncedProviders` records each provider name and its prune setting from the last successful reconciliation; lifecycle cleanup uses that record (not the current spec alone), so disabling prune and removing a provider in one edit is reflected after the next successful sync updates the status.
 
+**Allowlists (groups / teams / LDAP whitelist):** If a provider configures a non-empty allowlist (for example `groups`, `teams`, or LDAP `whitelist`), OpenShift groups that are no longer part of that list are removed on the next sync, even when `prune` is `false` at the provider. Lifecycle cleanup on provider or `GroupSync` deletion also applies when the last successful sync used such a list.
+
 ## Deploying the Operator
 
 Use the following steps to deploy the operator to an OpenShift cluster

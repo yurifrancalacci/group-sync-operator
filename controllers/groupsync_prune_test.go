@@ -6,6 +6,8 @@ import (
 	userv1 "github.com/openshift/api/user/v1"
 	redhatcopv1alpha1 "github.com/redhat-cop/group-sync-operator/api/v1alpha1"
 	"github.com/redhat-cop/group-sync-operator/pkg/syncer"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 type stubGroupSyncer struct {
@@ -21,6 +23,16 @@ func (stubGroupSyncer) Sync() ([]userv1.Group, error) {
 	return nil, nil
 }
 func (stubGroupSyncer) Validate() error { return nil }
+
+func (stubGroupSyncer) HasExplicitAllowlist() bool { return false }
+
+func TestIsGroupFoundByName(t *testing.T) {
+	synced := []userv1.Group{{ObjectMeta: metav1.ObjectMeta{Name: "team-a"}}}
+	ocp := userv1.Group{ObjectMeta: metav1.ObjectMeta{Name: "team-a", UID: types.UID("abc")}}
+	if !isGroupFound(ocp, synced) {
+		t.Fatal("expected name match when UID unset on synced group")
+	}
+}
 
 func TestRemovedPrunedProviders(t *testing.T) {
 	last := []redhatcopv1alpha1.SyncedProviderStatus{

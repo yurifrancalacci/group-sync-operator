@@ -82,7 +82,8 @@ type GroupSyncStatus struct {
 type SyncedProviderStatus struct {
 	// Name is the provider name from spec.providers[].name
 	Name string `json:"name"`
-	// Prune is the provider's prune option at the time of the last successful sync
+	// Prune is true if OpenShift groups for this provider should be removed when the provider or GroupSync is
+	// deleted: either spec.prune was true, or the provider used a non-empty allowlist/whitelist on that sync.
 	Prune bool `json:"prune"`
 }
 

@@ -143,6 +143,8 @@ func (r *GroupSyncReconciler) Reconcile(context context.Context, req ctrl.Reques
 			continue
 		}
 
+		shouldPruneOrphans := groupSyncer.GetPrune() || groupSyncer.HasExplicitAllowlist()
+
 		updatedGroups := 0
 		prunedGroups := 0
 
@@ -218,7 +220,7 @@ func (r *GroupSyncReconciler) Reconcile(context context.Context, req ctrl.Reques
 			updatedGroups++
 		}
 
-		if groupSyncer.GetPrune() {
+		if shouldPruneOrphans {
 			logger.Info("Start Pruning Groups", "Provider", groupSyncer.GetProviderName())
 			prunedGroups, err = r.pruneGroups(context, instance, groups, groupSyncer.GetProviderName(), providerLabel, logger)
 			if err != nil {
@@ -234,7 +236,7 @@ func (r *GroupSyncReconciler) Reconcile(context context.Context, req ctrl.Reques
 		successfulGroupSyncs.With(prometheusLabels).Inc()
 		groupsSynchronized.With(prometheusLabels).Set(float64(updatedGroups))
 		groupSyncError.With(prometheusLabels).Set(0)
-		if groupSyncer.GetPrune() {
+		if shouldPruneOrphans {
 			groupsPruned.With(prometheusLabels).Set(float64(prunedGroups))
 		}
 	}
@@ -283,9 +285,10 @@ func buildLastSyncedProviders(groupSyncMgr syncer.GroupSyncMgr) []redhatcopv1alp
 		if gs == nil {
 			continue
 		}
+		pruneOnLifecycle := gs.GetPrune() || gs.HasExplicitAllowlist()
 		out = append(out, redhatcopv1alpha1.SyncedProviderStatus{
 			Name:  gs.GetProviderName(),
-			Prune: gs.GetPrune(),
+			Prune: pruneOnLifecycle,
 		})
 	}
 	return out
@@ -395,14 +398,15 @@ func (r *GroupSyncReconciler) pruneGroups(context context.Context, instance *red
 	return prunedGroups, nil
 }
 
-func isGroupFound(canidateGroup userv1.Group, baseGroups []userv1.Group) bool {
-
+func isGroupFound(candidateGroup userv1.Group, baseGroups []userv1.Group) bool {
 	for _, baseGroup := range baseGroups {
-		if baseGroup.UID == canidateGroup.UID {
+		if len(baseGroup.UID) > 0 && len(candidateGroup.UID) > 0 && candidateGroup.UID == baseGroup.UID {
+			return true
+		}
+		if baseGroup.Name != "" && candidateGroup.Name == baseGroup.Name {
 			return true
 		}
 	}
-
 	return false
 }
 

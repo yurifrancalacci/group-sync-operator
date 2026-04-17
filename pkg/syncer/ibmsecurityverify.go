@@ -111,6 +111,10 @@ func (g *IbmSecurityVerifySyncer) GetPrune() bool {
 	return false
 }
 
+func (g *IbmSecurityVerifySyncer) HasExplicitAllowlist() bool {
+	return len(g.Provider.Groups) > 0
+}
+
 func (g *IbmSecurityVerifySyncer) normalizeName(name string) string {
 	return strings.ReplaceAll(name, " ", "-")
 }

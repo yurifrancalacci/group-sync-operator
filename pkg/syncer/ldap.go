@@ -452,3 +452,7 @@ func (l *LdapSyncer) getLdapCredentialValue(key string) string {
 func (l *LdapSyncer) GetPrune() bool {
 	return l.Provider.Prune
 }
+
+func (l *LdapSyncer) HasExplicitAllowlist() bool {
+	return len(l.Whitelist) > 0
+}

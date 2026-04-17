@@ -277,3 +277,7 @@ func (o *OktaSyncer) GetProviderName() string {
 func (o *OktaSyncer) GetPrune() bool {
 	return o.Provider.Prune
 }
+
+func (o *OktaSyncer) HasExplicitAllowlist() bool {
+	return len(o.Provider.Groups) > 0
+}
