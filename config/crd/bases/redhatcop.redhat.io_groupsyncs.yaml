@@ -131,7 +131,10 @@ spec:
                             description: Insecure specifies whether to allow for unverified certificates to be used when communicating to Azure
                             type: boolean
                           prune:
-                            description: Prune Whether to prune groups that are no longer in Azure. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           userNameAttributes:
                             description: UserNameAttributes are the fields to consider on the User object containing the username
@@ -223,7 +226,10 @@ spec:
                             description: Organization represents the location to source teams to synchronize
                             type: string
                           prune:
-                            description: Prune Whether to prune groups that are no longer in GitHub. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           teams:
                             description: Teams represents a filtered list of teams to synchronize
@@ -322,7 +328,10 @@ spec:
                             description: Insecure specifies whether to allow for unverified certificates to be used when communicating to GitLab
                             type: boolean
                           prune:
-                            description: Prune Whether to prune groups that are no longer in GitLab. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           scope:
                             description: Scope represents the depth for which groups will be synchronized
@@ -421,7 +430,10 @@ spec:
                             description: LoginRealm is the Keycloak realm to authenticate against
                             type: string
                           prune:
-                            description: Prune Whether to prune groups that are no longer in Keycloak. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           realm:
                             description: Realm is the realm containing the groups to synchronize against
@@ -483,6 +495,9 @@ spec:
                           tenantUrl:
                             description: URL for the ISV server of the tenant
                             type: string
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+                            type: boolean
                         required:
                           - credentialsSecret
                           - tenantUrl
@@ -693,7 +708,10 @@ spec:
                             description: Insecure specifies whether to allow for unverified certificates to be used when communicating to LDAP
                             type: boolean
                           prune:
-                            description: Prune Whether to prune groups that are no longer in LDAP. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           rfc2307:
                             description: RFC2307Config represents the configuration for a RFC2307 schema
@@ -840,7 +858,10 @@ spec:
                             description: ProfileKey the attribute from Okta you would like to use as the user identifier.  Default is "login"
                             type: string
                           prune:
-                            description: Prune Whether to prune groups that are no longer in OKTA. Default is false
+                            description: Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
+                            type: boolean
+                          groupCleanup:
+                            description: GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
                             type: boolean
                           url:
                             description: URL is the location of the Okta domain server
@@ -912,15 +933,15 @@ spec:
                   format: date-time
                   type: string
                 lastSyncedProviders:
-                  description: LastSyncedProviders records provider names and prune settings from the last successful sync. It is used to delete OpenShift groups when a provider is removed from the spec or when the GroupSync resource is deleted, when the recorded prune flag is true.
+                  description: LastSyncedProviders records provider names and groupCleanup settings from the last successful sync. It is used to delete OpenShift groups when a provider is removed from the spec or when the GroupSync resource is deleted, when the recorded groupCleanup flag is true.
                   items:
-                    description: SyncedProviderStatus holds the name and prune option for a provider as observed on the last successful sync.
+                    description: SyncedProviderStatus holds the name and groupCleanup option for a provider as observed on the last successful sync.
                     properties:
                       name:
                         description: Name is the provider name from spec.providers[].name
                         type: string
-                      prune:
-                        description: Prune is the provider's prune option at the time of the last successful sync
+                      groupCleanup:
+                        description: GroupCleanup is the provider's groupCleanup option at the time of the last successful sync
                         type: boolean
                     required:
                     - name

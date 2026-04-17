@@ -11,12 +11,14 @@ import (
 )
 
 type stubGroupSyncer struct {
-	name  string
-	prune bool
+	name         string
+	prune        bool
+	groupCleanup bool
 }
 
 func (s stubGroupSyncer) GetProviderName() string { return s.name }
 func (s stubGroupSyncer) GetPrune() bool          { return s.prune }
+func (s stubGroupSyncer) GetGroupCleanup() bool   { return s.groupCleanup }
 func (stubGroupSyncer) Init() bool               { return false }
 func (stubGroupSyncer) Bind() error              { return nil }
 func (stubGroupSyncer) Sync() ([]userv1.Group, error) {
@@ -32,28 +34,28 @@ func TestIsGroupFoundByName(t *testing.T) {
 	}
 }
 
-func TestRemovedPrunedProviders(t *testing.T) {
+func TestRemovedGroupCleanupProviders(t *testing.T) {
 	last := []redhatcopv1alpha1.SyncedProviderStatus{
-		{Name: "keep-me", Prune: true},
-		{Name: "gone", Prune: true},
-		{Name: "gone-no-prune", Prune: false},
+		{Name: "keep-me", GroupCleanup: true},
+		{Name: "gone", GroupCleanup: true},
+		{Name: "gone-no-cleanup", GroupCleanup: false},
 	}
 	current := map[string]struct{}{"keep-me": {}}
-	got := removedPrunedProviders(last, current)
+	got := removedGroupCleanupProviders(last, current)
 	if len(got) != 1 || got[0].Name != "gone" {
-		t.Fatalf("expected single removed pruned provider 'gone', got %#v", got)
+		t.Fatalf("expected single removed group-cleanup provider 'gone', got %#v", got)
 	}
 }
 
 func TestBuildLastSyncedProviders(t *testing.T) {
 	mgr := syncer.GroupSyncMgr{
 		GroupSyncers: []syncer.GroupSyncer{
-			stubGroupSyncer{name: "a", prune: true},
-			stubGroupSyncer{name: "b", prune: false},
+			stubGroupSyncer{name: "a", groupCleanup: true},
+			stubGroupSyncer{name: "b", groupCleanup: false},
 		},
 	}
 	got := buildLastSyncedProviders(mgr)
-	if len(got) != 2 || got[0].Name != "a" || !got[0].Prune || got[1].Name != "b" || got[1].Prune {
+	if len(got) != 2 || got[0].Name != "a" || !got[0].GroupCleanup || got[1].Name != "b" || got[1].GroupCleanup {
 		t.Fatalf("unexpected %#v", got)
 	}
 }

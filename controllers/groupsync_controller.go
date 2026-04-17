@@ -46,7 +46,7 @@ import (
 var clock kubeclock.Clock = &kubeclock.RealClock{}
 
 // groupSyncPruneFinalizer delays GroupSync deletion until OpenShift groups for providers
-// with prune enabled (as recorded on the last successful sync) are removed.
+// with groupCleanup enabled (as recorded on the last successful sync) are removed.
 const groupSyncPruneFinalizer = "group-sync-operator.redhat-cop.io/groups-prune-cleanup"
 
 // GroupSyncReconciler reconciles a GroupSync object
@@ -284,8 +284,8 @@ func buildLastSyncedProviders(groupSyncMgr syncer.GroupSyncMgr) []redhatcopv1alp
 			continue
 		}
 		out = append(out, redhatcopv1alpha1.SyncedProviderStatus{
-			Name:  gs.GetProviderName(),
-			Prune: gs.GetPrune(),
+			Name:         gs.GetProviderName(),
+			GroupCleanup: gs.GetGroupCleanup(),
 		})
 	}
 	return out
@@ -296,7 +296,7 @@ func (r *GroupSyncReconciler) finalizeGroupSync(ctx context.Context, instance *r
 		return ctrl.Result{}, nil
 	}
 	for _, sp := range instance.Status.LastSyncedProviders {
-		if !sp.Prune {
+		if !sp.GroupCleanup {
 			continue
 		}
 		providerLabel := fmt.Sprintf("%s_%s", instance.Name, sp.Name)
@@ -316,7 +316,7 @@ func (r *GroupSyncReconciler) pruneProvidersRemovedFromSpec(ctx context.Context,
 	for _, p := range instance.Spec.Providers {
 		current[p.Name] = struct{}{}
 	}
-	for _, sp := range removedPrunedProviders(instance.Status.LastSyncedProviders, current) {
+	for _, sp := range removedGroupCleanupProviders(instance.Status.LastSyncedProviders, current) {
 		providerLabel := fmt.Sprintf("%s_%s", instance.Name, sp.Name)
 		if _, err := r.deleteAllGroupsForProviderLabel(ctx, sp.Name, providerLabel, logger); err != nil {
 			return err
@@ -325,14 +325,14 @@ func (r *GroupSyncReconciler) pruneProvidersRemovedFromSpec(ctx context.Context,
 	return nil
 }
 
-// removedPrunedProviders returns last-synced providers that are no longer in spec and had prune enabled on last sync.
-func removedPrunedProviders(last []redhatcopv1alpha1.SyncedProviderStatus, currentNames map[string]struct{}) []redhatcopv1alpha1.SyncedProviderStatus {
+// removedGroupCleanupProviders returns last-synced providers that are no longer in spec and had groupCleanup enabled on last sync.
+func removedGroupCleanupProviders(last []redhatcopv1alpha1.SyncedProviderStatus, currentNames map[string]struct{}) []redhatcopv1alpha1.SyncedProviderStatus {
 	var out []redhatcopv1alpha1.SyncedProviderStatus
 	for _, sp := range last {
 		if _, ok := currentNames[sp.Name]; ok {
 			continue
 		}
-		if !sp.Prune {
+		if !sp.GroupCleanup {
 			continue
 		}
 		out = append(out, sp)

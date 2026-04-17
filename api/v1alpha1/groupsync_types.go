@@ -69,21 +69,21 @@ type GroupSyncStatus struct {
 	// +operator-sdk:csv:customresourcedefinitions:type=status,displayName="Last Sync Success Time"
 	LastSyncSuccessTime *metav1.Time `json:"lastSyncSuccessTime,omitempty"`
 
-	// LastSyncedProviders records provider names and prune settings from the last successful
+	// LastSyncedProviders records provider names and groupCleanup settings from the last successful
 	// sync. It is used to delete OpenShift groups when a provider is removed from the spec
-	// or when the GroupSync resource is deleted, when the recorded prune flag is true.
+	// or when the GroupSync resource is deleted, when the recorded groupCleanup flag is true.
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=status,displayName="Last Synced Providers"
 	LastSyncedProviders []SyncedProviderStatus `json:"lastSyncedProviders,omitempty"`
 }
 
-// SyncedProviderStatus holds the name and prune option for a provider as observed on the last successful sync.
+// SyncedProviderStatus holds the name and groupCleanup option for a provider as observed on the last successful sync.
 // +k8s:openapi-gen=true
 type SyncedProviderStatus struct {
 	// Name is the provider name from spec.providers[].name
 	Name string `json:"name"`
-	// Prune is the provider's prune option at the time of the last successful sync
-	Prune bool `json:"prune"`
+	// GroupCleanup is the provider's groupCleanup option at the time of the last successful sync
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // +kubebuilder:object:root=true
@@ -212,10 +212,15 @@ type KeycloakProvider struct {
 	// +kubebuilder:validation:Required
 	URL string `json:"url"`
 
-	// Prune Whether to prune groups that are no longer in Keycloak. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // GitHubProvider represents integration with GitHub
@@ -270,10 +275,15 @@ type GitHubProvider struct {
 	// +kubebuilder:default="https://api.github.com/graphql"
 	V4URL *string `json:"v4url,omitempty"`
 
-	// Prune Whether to prune groups that are no longer in GitHub. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // GitLabProvider represents integration with GitLab
@@ -306,10 +316,15 @@ type GitLabProvider struct {
 	// +kubebuilder:validation:Optional
 	Insecure bool `json:"insecure,omitempty"`
 
-	// Prune Whether to prune groups that are no longer in GitLab. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 
 	// Scope represents the depth for which groups will be synchronized
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Scope to synchronize against"
@@ -384,10 +399,15 @@ type LdapProvider struct {
 	// +kubebuilder:validation:Optional
 	Blacklist *[]string `json:"blacklist,omitempty"`
 
-	// Prune Whether to prune groups that are no longer in LDAP. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // AzureProvider represents integration with Azure
@@ -439,10 +459,15 @@ type AzureProvider struct {
 	// +kubebuilder:validation:Optional
 	UserNameAttributes *[]string `json:"userNameAttributes,omitempty"`
 
-	// Prune Whether to prune groups that are no longer in Azure. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // OktaProvider represents integration with Okta
@@ -477,10 +502,15 @@ type OktaProvider struct {
 	// +kubebuilder:validation:Optional
 	GroupLimit int `json:"groupLimit"`
 
-	// Prune Whether to prune groups that are no longer in OKTA. Default is false
+	// Prune Whether to prune groups that are no longer returned from the provider during sync. Default is false
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Prune",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
 	// +kubebuilder:validation:Optional
 	Prune bool `json:"prune"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // IbmSecurityVerifyProvider represents integration with IBM Security Verify
@@ -498,6 +528,11 @@ type IbmSecurityVerifyProvider struct {
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Tenant URL",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:text"}
 	// +kubebuilder:validation:Required
 	TenantURL string `json:"tenantUrl"`
+
+	// GroupCleanup Whether to delete OpenShift groups managed by this provider when the provider entry or GroupSync is removed. Default is false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Group Cleanup",xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// +kubebuilder:validation:Optional
+	GroupCleanup bool `json:"groupCleanup"`
 }
 
 // +k8s:openapi-gen=true

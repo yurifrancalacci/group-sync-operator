@@ -111,6 +111,10 @@ func (g *IbmSecurityVerifySyncer) GetPrune() bool {
 	return false
 }
 
+func (g *IbmSecurityVerifySyncer) GetGroupCleanup() bool {
+	return g.Provider.GroupCleanup
+}
+
 func (g *IbmSecurityVerifySyncer) normalizeName(name string) string {
 	return strings.ReplaceAll(name, " ", "-")
 }

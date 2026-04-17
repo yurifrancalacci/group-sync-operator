@@ -483,6 +483,10 @@ func (a *AzureSyncer) GetPrune() bool {
 	return a.Provider.Prune
 }
 
+func (a *AzureSyncer) GetGroupCleanup() bool {
+	return a.Provider.GroupCleanup
+}
+
 func getAuthorityHost(authorityHost *string) string {
 
 	if authorityHost == nil {

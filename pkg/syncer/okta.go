@@ -277,3 +277,7 @@ func (o *OktaSyncer) GetProviderName() string {
 func (o *OktaSyncer) GetPrune() bool {
 	return o.Provider.Prune
 }
+
+func (o *OktaSyncer) GetGroupCleanup() bool {
+	return o.Provider.GroupCleanup
+}

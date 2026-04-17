@@ -406,3 +406,7 @@ func (k *KeycloakSyncer) GetProviderName() string {
 func (k *KeycloakSyncer) GetPrune() bool {
 	return k.Provider.Prune
 }
+
+func (k *KeycloakSyncer) GetGroupCleanup() bool {
+	return k.Provider.GroupCleanup
+}

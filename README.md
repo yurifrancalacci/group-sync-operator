@@ -24,16 +24,13 @@ spec:
     - <One or more providers to synchronize>
 ```
 
-### Prune behavior
+### Prune and group cleanup
 
-When `prune` is `true` for a provider, the operator removes OpenShift `Group` objects that are no longer returned from that upstream source during sync (existing behavior). That includes groups dropped from an allowlist or whitelist (`groups`, `teams`, LDAP `whitelist`, etc.): pruning those OpenShift groups **requires** `prune: true`; the allowlist alone does not enable pruning.
+**`prune`** (per provider): When `true`, the operator removes OpenShift `Group` objects that are no longer returned from that provider during sync (for example, the group was deleted upstream or removed from an allowlist). This applies only to sync-time reconciliation.
 
-Additionally:
+**`groupCleanup`** (per provider): When `true`, the operator also deletes OpenShift groups managed for that provider when you remove the provider from `spec.providers` or delete the whole `GroupSync`, using a finalizer (`group-sync-operator.redhat-cop.io/groups-prune-cleanup`) so cleanup finishes before the object is gone. The status field `lastSyncedProviders` records each provider name and the `groupCleanup` value from the **last successful sync**; lifecycle cleanup uses that snapshot.
 
-- **Provider removed from the `GroupSync`**: If you delete a provider entry from `spec.providers` and that provider had `prune: true` as of the **last successful sync**, the operator deletes every OpenShift group that was managed for that provider (identified by the `group-sync-operator.redhat-cop.io/sync-provider` label: `<GroupSync metadata.name>_<provider name>`).
-- **`GroupSync` deleted**: When the `GroupSync` resource is deleted, the operator removes all groups for each provider that had `prune: true` on the last successful sync, using a finalizer (`group-sync-operator.redhat-cop.io/groups-prune-cleanup`) so cleanup completes before the object disappears from the API.
-
-The status field `lastSyncedProviders` records each provider name and its prune setting from the last successful reconciliation; lifecycle cleanup uses that record (not the current spec alone), so disabling prune and removing a provider in one edit is reflected after the next successful sync updates the status.
+You can enable `prune` without `groupCleanup`, or the reverse, depending on whether you want sync-time pruning, lifecycle cleanup, or both.
 
 ## Deploying the Operator
 
@@ -92,7 +89,8 @@ Groups contained within Azure Active Directory can be synchronized into OpenShif
 | `filter` | Graph API filter | | No |
 | `groups` | List of groups to filter against | | No |
 | `userNameAttributes` | Fields on a user record to use as the User Name | `userPrincipalName` | No |
-| `prune` | Prune Whether to prune groups that are no longer in Azure | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example of a minimal configuration that can be applied to integrate with a Azure provider:
 
@@ -147,7 +145,8 @@ Teams stored within a GitHub organization can be synchronized into OpenShift. Th
 | `organization` | Organization to synchronize against | | Yes |
 | `teams` | List of teams to filter against | | No |
 | `url` | Base URL for the GitHub or GitHub Enterprise host (Must contain a trailing slash) | | No |
-| `prune` | Prune Whether to prune groups that are no longer in GitHub | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example of a minimal configuration that can be applied to integrate with a GitHub provider:
 
@@ -219,7 +218,8 @@ Groups stored within a GitLab can be synchronized into OpenShift. The following 
 | `credentialsSecret` | Reference to a secret containing authentication details (See below) | | Yes |
 | `insecure` | Ignore SSL verification | `false` | No |
 | `groups` | List of groups to filter against | | No |
-| `prune` | Prune Whether to prune groups that are no longer in GitLab | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 | `scope` | Scope for group synchronization. Options are `one` for one level or `sub` to include subgroups | `sub` | No |
 | `url` | Base URL for the GitLab instance | `https://gitlab.com` | No |
 
@@ -303,7 +303,8 @@ The configurations of the three primary schemas (`rfc2307`, `activeDirectory` an
 | `url` | Connection URL for the LDAP server | `ldap://ldapserver:389` | No |
 | `whitelist` | Explicit list of groups to synchronize |  | No |
 | `blacklist` | Explicit list of groups to not synchronize |  | No |
-| `prune` | Prune Whether to prune groups that are no longer in LDAP | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example using the `rfc2307` schema:
 
@@ -407,7 +408,8 @@ Groups stored within Keycloak can be synchronized into OpenShift. The following 
 | `realm` | Realm to synchronize | | Yes |
 | `scope` | Scope for group synchronization. Options are `one` for one level or `sub` to include subgroups | `sub` | No |
 | `url` | Base URL for the Keycloak server. Older versions (<17.0.0) including Red Hat SSO should include the context path `/auth` appended to the hostname  | | Yes |
-| `prune` | Prune Whether to prune groups that are no longer in Keycloak | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example of a minimal configuration that can be applied to integrate with a Keycloak provider:
 
@@ -459,7 +461,8 @@ The following table describes the set of configuration options for the Okta prov
 | `extractLoginUsername` | Bool to determine if you should extract username from okta login | `false`  | No |
 | `profileKey` | Attribute field on Okta User Profile you would like to use as identity | `'login'` | No |
 | `groupLimit` | Integer to set the maximum number of groups to retrieve from OKTA per request. | `1000` | No |
-| `prune` | Prune Whether to prune groups that are no longer in OKTA | `false` | No |
+| `prune` | Remove OpenShift groups no longer returned from this provider during sync | `false` | No |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example of a minimal configuration that can be applied to integrate with an Okta provider:
 
@@ -501,6 +504,7 @@ The following table describes the set of configuration options for the provider:
 | `credentialsSecret` | Reference to a secret containing authentication details (see below) | `''`  | Yes |
 | `groups` | List of groups to synchronize (see below) | `nil`  | Yes |
 | `tenantUrl` | The ISV tenant URL, for example `https://my-isv.verify.ibm.com`) | `''`  | Yes |
+| `groupCleanup` | Delete OpenShift groups for this provider when the provider or GroupSync is removed | `false` | No |
 
 The following is an example of a minimal configuration that can be applied to integrate with an Okta provider:
 

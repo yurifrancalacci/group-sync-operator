@@ -406,3 +406,7 @@ func (g *GitHubSyncer) GetProviderName() string {
 func (g *GitHubSyncer) GetPrune() bool {
 	return g.Provider.Prune
 }
+
+func (g *GitHubSyncer) GetGroupCleanup() bool {
+	return g.Provider.GroupCleanup
+}

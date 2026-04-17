@@ -34,6 +34,8 @@ type GroupSyncer interface {
 	Sync() ([]userv1.Group, error)
 	Validate() error
 	GetPrune() bool
+	// GetGroupCleanup returns whether OpenShift groups for this provider should be deleted when the provider or GroupSync is removed.
+	GetGroupCleanup() bool
 }
 
 type GroupSyncMgr struct {
